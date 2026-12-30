@@ -1,0 +1,19 @@
+# Mode 0600, owned by the node's user, or the node refuses it; the same file on both nodes.
+# One session a line: session account key rate burst cancel_on_disconnect [role]
+#   key   sha256:<hash> as `oeme-config new-session` prints it; two, comma-separated, while a
+#         member moves to a new key. The keys below are placeholders: make your own.
+#   rate burst  orders and requests a second, and the bucket size; 0 0, no per-session limit
+#         (gateway.account_order_rate still counts every session of the account).
+#   cancel_on_disconnect  yes: a dropped connection, or a failover not rejoined within
+#         gateway.reconnect_grace_ms, cancels the account's orders.
+#   role  trade (the default), cancel_only, read_only or drop_copy.
+# Apply a change with `oeme-config admin SOCKET reload-sessions` on both nodes; no restart.
+
+1  100    sha256:1111111111111111111111111111111111111111111111111111111111111111  5000  10000  yes
+2  100    sha256:2222222222222222222222222222222222222222222222222222222222222222  5000  10000  yes
+
+10 10000  sha256:3333333333333333333333333333333333333333333333333333333333333333  100   200    no
+11 10000  sha256:4444444444444444444444444444444444444444444444444444444444444444  50    100    no  cancel_only
+
+# drop_copy on account 0: a copy of every account's executions.
+90 0      sha256:5555555555555555555555555555555555555555555555555555555555555555  10    20     no  drop_copy

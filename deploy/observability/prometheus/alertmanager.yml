@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# A template: replace the webhooks with the venue's receivers and keep the routing.
+
+route:
+  receiver: operators
+  group_by: [alertname, instance]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: on-call
+      group_wait: 0s
+      repeat_interval: 30m
+    - matchers: [severity="info"]
+      receiver: operators
+      repeat_interval: 24h
+
+# A node down says why its other alerts stopped; they are not sent beside it.
+inhibit_rules:
+  - source_matchers: [alertname="OemeTargetDown"]
+    target_matchers: [severity=~"warning|info"]
+    equal: [instance]
+
+receivers:
+  - name: on-call
+    webhook_configs:
+      - url: http://alert-receiver.invalid:9095/on-call
+        send_resolved: true
+  - name: operators
+    webhook_configs:
+      - url: http://alert-receiver.invalid:9095/operators
+        send_resolved: true

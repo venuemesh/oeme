@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenario console</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#/">Scenario console</a>
+    <nav>
+      <a href="#/" data-nav="scenarios">Scenarios</a>
+      <a href="#/runs" data-nav="runs">Runs</a>
+    </nav>
+    <span id="state" class="pill">…</span>
+    <a id="grafana" class="link" target="_blank" rel="noopener">Grafana ↗</a>
+  </header>
+  <p class="bench-only" role="note">Bench tool: no authentication. Keep it on 127.0.0.1 and reach it
+    through an SSH tunnel (<code>ssh -L 8088:127.0.0.1:8088 host</code>).</p>
+  <main id="main"></main>
+  <div id="toast" class="toast hidden"></div>
+</body>
+</html>

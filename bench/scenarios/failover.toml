@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# Run by bench/scripts/failover-witness.sh kill N with SCENARIO_FILE set to this file.
+
+[scenario]
+name = "S-failover"
+about = "The primary killed under load, the witness promoting the standby: nothing answered lost, the outage."
+runner = "oeme_failover"
+
+[run]
+duration = 10
+rate = 200000
+
+[[criteria]]
+measure = "lost"
+at_most = 0.0
+
+[[criteria]]
+measure = "ran_twice"
+at_most = 0.0
+
+[[criteria]]
+measure = "never_answered"
+at_most = 0.0
+
+[[criteria]]
+measure = "unanswered"
+at_most = 0.0
+
+[[criteria]]
+measure = "outage_ms"
+at_most = 800.0

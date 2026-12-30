@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# Pin e.g. --pin 8-15,7 (eight stages, then the producer); no stage on CPU 2, the generator's.
+
+[scenario]
+name = "S-steady"
+about = "The venue profile at a steady 1 M/s for 60 s: the baseline the other scenarios are read against."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W3"
+
+# Bounds with twice a reference host's room; elsewhere compare its own reports (compare.py).
+[[criteria]]
+measure = "achieved_per_s"
+at_least = 990000.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 3.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 5.0
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0

@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-margin"
+about = "Futures through the margin path, the mark price moving every 10 s: the margin path's cost."
+
+[run]
+duration = 60
+rate = 500000
+
+[workload]
+margin = true
+
+[[timeline]]
+at_s = 10
+action = "set_mark_price"
+symbol = 0
+price = 1020
+
+[[timeline]]
+at_s = 20
+action = "set_mark_price"
+symbol = 0
+price = 980
+
+[[timeline]]
+at_s = 30
+action = "set_mark_price"
+symbol = 0
+price = 1050
+
+[[timeline]]
+at_s = 40
+action = "set_mark_price"
+symbol = 0
+price = 950
+
+[[timeline]]
+at_s = 50
+action = "check_balances"
+
+[[criteria]]
+measure = "answers.SET_MARK_PRICE.SUCCESS"
+at_least = 4.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 14.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 160.0
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0

@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# TASKSET=0-15 ./soak.sh start t2 ./oeme_bench --scenario soak-t2.toml --set tape.dir=DIR \
+#   and the journal's threads pinned as journal.toml says.
+
+[scenario]
+name = "D-soak-T2"
+about = "The core and the journal's compressors from the tape for 24 hours, unpaced: the journal into a store that drops it."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+
+[tape]
+enabled = true
+commands = 8500000000
+decoders = 1
+cpus = [2]
+memory = true
+
+[run]
+duration = 86400
+rate = 0
+batch = 64
+balances_every_s = 3600
+
+[workload]
+profile = "W3"
+funding = 5000
+
+[[criteria]]
+measure = "throughput_drift_pct"
+at_most = 2.0
+
+[[criteria]]
+measure = "resident_growth_pct"
+at_most = 1.0
+
+[[criteria]]
+measure = "laps_differed"
+at_most = 0.0
+
+[[criteria]]
+measure = "tape_broken"
+at_most = 0.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0

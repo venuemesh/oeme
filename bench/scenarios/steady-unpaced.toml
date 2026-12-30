@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Pinned as steady.toml says.
+
+[scenario]
+name = "S-steady-unpaced"
+about = "The venue profile unpaced: five runs of 10 M commands, the throughput's median and range."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+rate = 0
+messages = 10000000
+repeats = 5
+batch = 64
+
+[workload]
+profile = "W3"
+
+[[criteria]]
+measure = "throughput_mps"
+at_least = 46.0

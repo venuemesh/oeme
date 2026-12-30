@@ -1,0 +1,573 @@
+# An exchange node's configuration. Each setting has its description above it, then its class --
+# restart: read at start; state: changes answers, and is in the fingerprint; live: changes no
+# answer, and `oeme-config admin SOCKET set` applies it to a serving primary -- and what it takes. A
+# setting left out keeps its default. Each can be overridden by its environment variable,
+# OEME_<SECTION>_<KEY>, and then by --set section.key=value.
+
+# The version of this file's layout. A file without it is version 1; a build refuses a file of a
+# newer version than it reads.
+schema = 1
+
+[core]
+
+# Whether orders are checked against balances and positions; off accepts everything, for benchmarks
+# and analytics only.
+# state; true or false
+risk_processing = true
+
+# Whether futures symbols are accepted and traded on margin.
+# state; true or false
+margin_trading = false
+
+# The venue's self-trade prevention, for an order that asks for none of its own.
+# state; one of OFF, CANCEL_RESTING, CANCEL_INCOMING, CANCEL_BOTH
+self_trade_prevention = "OFF"
+
+# What a move that increases an order's size does: loses its time priority, or is refused.
+# state; one of LOSE_PRIORITY, REJECT
+size_increase = "LOSE_PRIORITY"
+
+# Whether every command publishes its book's L2 snapshot, rather than every l2_refresh_ms.
+# state; true or false
+l2_every_command = false
+
+# The levels a side of an L2 snapshot has; every ring slot reserves a snapshot, 1 GiB at most in
+# all.
+# state; 1 to 10000 levels
+l2_depth = 32
+
+# Events each shard's pool holds before it grows; with the ring's half beside them, 2^24 at most.
+# restart; 1 to 16777216 events
+event_pool_capacity = 1024
+
+# The key of the books' order-id hashes, as a string; "0" has each router draw one.
+# restart; a 64-bit unsigned number, as a string
+order_id_hash_key = "0x0"
+
+[pipeline]
+
+# Slots in the ring; 0 is the core's choice, 16384, or 65536 with the journal.
+# restart; 0 to 67108864 slots, 0 or a power of two
+ring_size = 0
+
+# How a stage waits for work.
+# restart; one of BUSY_SPIN, YIELDING, BLOCKING, SECOND_STEP_NO_WAIT
+wait_strategy = "BLOCKING"
+
+# Matching shards, a symbol in each one of them.
+# restart; 1 to 128 shards, a power of two
+matching_shards = 1
+
+# Risk shards, a user in each one of them.
+# restart; 1 to 64 shards, a power of two
+risk_shards = 1
+
+# Commands in a group at most; 0 is the core's choice, 4096 or a quarter of the ring.
+# restart; 0 to 16777216 commands
+group_limit = 0
+
+# A group ends once the grouping stage has been this long without a command.
+# restart; 0 to 1000000000 ns
+group_idle_ns = 10000
+
+# How often the grouping stage asks for the books' L2 snapshots.
+# restart; 0 to 60000 ms
+l2_refresh_ms = 10
+
+# Whether R1 answers orders ahead of R2's settlement.
+# restart; true or false
+risk_ahead = true
+
+[journal]
+
+# Whether commands are journaled, and answered only once durable.
+# restart; true or false
+enabled = false
+
+# Where the journal and the snapshots go; empty, nowhere.
+# restart; a string
+dir = ""
+
+# Whether a thread of its own writes and syncs a group of blocks at a time.
+# restart; true or false
+group_commit = true
+
+# Threads that compress the journal's blocks, with group commit.
+# restart; 0 to 64 threads
+compressors = 3
+
+# How long a block may wait for others to share its frame.
+# restart; 0 to 1000000 us
+linger_us = 50
+
+# The size a journal partition grows to before the next; 0, the store's own (4,000 MB). A recovery
+# holds about 1.5 times it.
+# restart; 0 to 1000000 MB
+partition_mb = 256
+
+# Copies a closed journal partition or snapshot part out: %p its path, %f its path under
+# journal.dir; a file is deleted only after it exits 0. Empty, nothing is archived.
+# restart; a string
+archive_command = ""
+
+# How often closed files are looked for to archive.
+# live; 10 to 3600000 ms
+archive_poll_ms = 1000
+
+[replication]
+
+# Whether the journal's frames go to a standby, and answers wait for it.
+# restart; true or false
+enabled = false
+
+# The IPv4 address the standby connects to; without replication.key_file it trusts whoever reaches
+# it.
+# restart; a string
+address = "127.0.0.1"
+
+# The port the standby connects to.
+# restart; 0 to 65535
+port = 0
+
+# With the standby away: wait for it, or go on with the local disk.
+# restart; one of WAIT, DEGRADE
+on_loss = "DEGRADE"
+
+# How long the standby may be away before on_loss applies; under WAIT, also how long a stopping
+# primary waits for its next acknowledgement.
+# restart; 1 to 3600000 ms
+loss_timeout_ms = 1000
+
+# What is kept of what the standby has not acknowledged; full, the pipeline waits.
+# restart; 1048576 to 1099511627776 bytes
+retained_bytes = 268435456
+
+# The cluster's key, the same file on both nodes and the witness: 32 bytes or more as hex, mode
+# 0600. Empty, peers prove nothing and anyone who reaches a port is believed.
+# restart; a string
+key_file = ""
+
+# The cluster's name, proved with the key, so that one key does not join two clusters.
+# restart; a string
+cluster = "oeme"
+
+# With a key, whether every replication message carries a MAC; off, only the greeting is proved, for
+# a cross-connect nobody else can reach. Both nodes alike.
+# restart; true or false
+frame_mac = true
+
+# A primary compares its state hash with its standby's every this many seconds, while orders flow;
+# 0, never.
+# restart; 0 to 86400 s
+probe_s = 300
+
+# A replicated primary that starts again waits this long for its standby, to catch up from it.
+# restart; 0 to 86400 s
+restart_wait_s = 30
+
+# Whether a primary that starts again serves without its standby once the wait is over, though
+# nothing says its disk holds everything answered.
+# restart; true or false
+restart_alone = false
+
+# The port a primary's asynchronous replicas follow its journal on, sent only what is answered; 0,
+# none.
+# restart; 0 to 65535
+async_port = 0
+
+[metrics]
+
+# The IPv4 address the metrics are served on; open to whoever reaches it.
+# restart; a string
+address = "127.0.0.1"
+
+# The port the metrics are served on; 0, none.
+# restart; 0 to 65535
+port = 0
+
+# Whether every stage times its work.
+# restart; true or false
+stage_busy = false
+
+# One command in 2^S has its time in the core recorded; -1, none.
+# restart; -1 to 62
+latency_sample_shift = 6
+
+# A jitter thread that measures the host's pauses; it spins on its CPU, cpu.jitter, which should be
+# a housekeeping one whose sibling runs no stage.
+# restart; true or false
+jitter = false
+
+# The shortest gap the jitter thread counts as a pause.
+# restart; 100 to 1000000000 ns
+jitter_threshold_ns = 10000
+
+# The interval whose longest gap the jitter thread reports.
+# restart; 100 to 3600000 ms
+jitter_interval_ms = 10000
+
+[cpu]
+
+# A CPU for each stage thread, in the order the core makes them: grouping, journal, the risk shards,
+# the matching shards, results; empty, none.
+# restart; a list of CPUs, 0 to 4095
+stages = []
+
+# The journal flusher's CPU; -1, the scheduler's choice.
+# restart; -1 to 4095
+flush = -1
+
+# The journal sync thread's CPU; -1, the scheduler's choice.
+# restart; -1 to 4095
+sync = -1
+
+# The compressors' CPUs, one each; empty, none.
+# restart; a list of CPUs, 0 to 4095
+compress = []
+
+# The replicator's CPU; -1, the scheduler's choice.
+# restart; -1 to 4095
+replica = -1
+
+# The jitter thread's CPU; -1, the scheduler's choice.
+# restart; -1 to 4095
+jitter = -1
+
+[node]
+
+# What the node is: a primary, a standby of one, an asynchronous replica of one on another site, or
+# a witness.
+# restart; one of PRIMARY, STANDBY, REPLICA, WITNESS
+role = "PRIMARY"
+
+# "production" refuses to start on what is unsafe with real money: the journal unarchived, a
+# non-loopback replication or witness address without a key, no adjust limit or operators with admin
+# on, a trading symbol without band_bps, halt_bps without node.tick_ms, futures settings that do
+# nothing. Empty, those are warned of (--check).
+# restart; a string
+profile = ""
+
+# The prefix of the node's files, and its name in the lifecycle log.
+# restart; a string
+name = "oeme"
+
+# The node's number at the witness; a primary and its standby differ.
+# restart; 1 to 1000000
+id = 1
+
+# The epoch the node starts in; a promotion since, written in journal.dir, wins.
+# restart; 1 to 1099511627776
+epoch = 1
+
+# How often a primary sums every currency into the metrics, whose sum is 0; 0, never.
+# live; 0 to 86400 s
+balance_report_s = 60
+
+# A stage holding work unmoved, or a role's loop not run, this long fails /livez and the systemd
+# watchdog.
+# live; 1 to 3600 s
+stall_s = 20
+
+# The longest a stop waits for what was taken to be answered; past it, no stop snapshot, and the
+# stage that held it is logged. Also the longest a report (the balance report, admin balance, the
+# futures desk's scan) waits.
+# restart; 1 to 3600 s
+stop_drain_s = 30
+
+# The fingerprint a stop snapshot's rules had, as cannot_start logs it, for a primary to start from
+# it under this file's; only with no journal after it. Empty, none.
+# restart; a string
+accept_rules = ""
+
+# The reference data file, applied when a primary begins with nothing; empty, none.
+# restart; a string
+reference = ""
+
+# A time tick for every symbol each this many ms, so that orders expire; 0, none.
+# restart; 0 to 3600000 ms
+tick_ms = 0
+
+[snapshot]
+
+# A snapshot every this many seconds, a primary's and a standby's, with the journal; 0, none.
+# live; 0 to 604800 s
+interval_s = 300
+
+# The newest snapshots kept, with the journal after the oldest of them; 0, all.
+# live; 0 to 1000 snapshots
+keep = 2
+
+[standby]
+
+# The other node: a standby's primary, and whom a primary follows after a switchover or a rejoin;
+# every address of its replication port, host:port, comma-separated. A replica's: every primary's
+# replication.async_port.
+# restart; a string
+of = ""
+
+# When a standby acknowledges a frame: received, written, or synced too.
+# restart; one of RECEIVED, WRITTEN, DURABLE
+ack = "WRITTEN"
+
+# The most a standby's queues hold; full, it stops reading the link.
+# restart; 1 to 1000000 MB
+queue_mb = 1024
+
+# A primary silent this long is taken for gone; 0, never. Needed with a witness.
+# restart; 0 to 3600000 ms
+silence_ms = 0
+
+[witness]
+
+# The witnesses a primary and a standby ask, host:port each, comma-separated: one, or an odd number
+# of which a majority decides; empty, none.
+# restart; a string
+address = ""
+
+# The IPv4 address a witness listens on; without replication.key_file it trusts whoever reaches it.
+# restart; a string
+listen_address = "127.0.0.1"
+
+# The port a witness listens on.
+# restart; 0 to 65535
+port = 0
+
+# The lease a witness grants; a primary holds it for three quarters of it.
+# restart; 10 to 60000 ms
+lease_ms = 300
+
+# A witness closes a connection that has sent nothing this long; its client connects again for its
+# next question. More than witness.lease_ms, since a primary renews every fifth of it; 0, never.
+# restart; 0 to 3600000 ms
+idle_timeout_ms = 60000
+
+# The most connections a witness holds at once from one address; one more is closed as it is taken.
+# A primary, a standby and an operator's tool need one each.
+# restart; 1 to 65535 connections
+connections_per_address = 16
+
+# A primary that holds work and does not move it this long renews no lease and goes quiet to its
+# standby, which then claims the role; idle, it progresses. More than replication.loss_timeout_ms;
+# 0, liveness alone.
+# restart; 0 to 3600000 ms
+progress_ms = 5000
+
+[gateway]
+
+# The IPv4 address order entry listens on.
+# restart; a string
+address = "0.0.0.0"
+
+# The port order entry listens on; 0, none.
+# restart; 0 to 65535
+port = 0
+
+# The sessions file: each session's account, key, rate, cancel on disconnect and kind; mode 0600.
+# restart; a string
+sessions = ""
+
+# The messages a session keeps for a resend or a login.
+# restart; 1 to 16777216 messages
+resend_messages = 16384
+
+# The core's messages a session's history keeps, alike on a standby, for a history request; 0, none.
+# restart; 0 to 16777216 messages
+history_messages = 4096
+
+# The messages a drop-copy session's history keeps; 0, none.
+# restart; 0 to 268435456 messages
+drop_copy_history = 65536
+
+# A heartbeat to a session sent nothing for this long; 0, none.
+# live; 0 to 600000 ms
+heartbeat_ms = 1000
+
+# A connection silent this long is closed; 0, never.
+# live; 0 to 3600000 ms
+idle_timeout_ms = 10000
+
+# A connection not logged in this long after it was made is closed, whatever it sent.
+# restart; 100 to 600000 ms
+login_timeout_ms = 5000
+
+# A connection that has sent no byte this long after it was made is closed, so that idle connections
+# hold no login slot for long; below gateway.login_timeout_ms. 0, only that timeout.
+# restart; 0 to 600000 ms
+first_bytes_ms = 1000
+
+# After a restart or a failover, a session with cancel_on_disconnect not logged in by then has its
+# account's orders cancelled; 0, never.
+# restart; 0 to 3600000 ms
+reconnect_grace_ms = 10000
+
+# Connections not yet logged in that one address may hold; more are closed at once.
+# restart; 1 to 65536 connections
+waiting_per_address = 16
+
+# A connection's unsent bytes; past it, the client is dropped.
+# restart; 4 to 1048576 KB
+send_buffer_kb = 4096
+
+# The gateway thread's CPU; -1, any.
+# restart; -1 to 4095
+cpu = -1
+
+# Whether the gateway polls without sleeping: the lowest latency, a CPU's whole time.
+# restart; true or false
+spin = false
+
+# Whether each connection begins with a PROXY protocol v2 header from a TLS terminator, whose client
+# address the limits count; reachable by the terminator only.
+# restart; true or false
+proxy_protocol = false
+
+# New orders, moves, replaces and increases are refused GATEWAY_OVERLOADED while the core's ring
+# holds this share of its slots unanswered; cancels still go. 0, never.
+# live; 0 to 100 percent
+busy_percent = 0
+
+# Answers waiting behind the gateway's full answer ring, all sessions together, past which new
+# orders, moves, replaces, increases and requests are refused GATEWAY_OVERLOADED until half are
+# taken; cancels still go, and no answer is dropped.
+# restart; 1024 to 67108864 answers
+answer_spill_limit = 262144
+
+# Orders and requests a second of every session of an account together, beside each session's own
+# rate; 0, no limit.
+# restart; 0 to 4294967296 orders/s
+account_order_rate = 0
+
+# The orders an account's bucket holds; 0, its rate.
+# restart; 0 to 4294967296 orders
+account_order_burst = 0
+
+# Cancels, cancel-alls and reductions a second of every session of an account together, a bucket
+# apart from orders'; 0, no limit.
+# restart; 0 to 4294967296 cancels/s
+account_cancel_rate = 0
+
+# The cancels an account's bucket holds; 0, its rate.
+# restart; 0 to 4294967296 cancels
+account_cancel_burst = 0
+
+[feed]
+
+# The IPv4 address the feed listens on.
+# restart; a string
+address = "0.0.0.0"
+
+# The port the feed listens on; 0, no feed.
+# restart; 0 to 65535
+port = 0
+
+# The queue from the results stage to the feed, a command 152 bytes and 64 an event; full, the
+# results stage waits.
+# restart; 1 to 65536 MB, a power of two
+queue_mb = 64
+
+# A subscriber's unsent bytes; past it, it is dropped.
+# restart; 64 to 1048576 KB
+send_buffer_kb = 16384
+
+# The deepest book a subscription may ask for, levels a side.
+# restart; 1 to 1000 levels
+max_depth = 50
+
+# Connections one address may hold; more are closed at once.
+# restart; 1 to 65536 connections
+connections_per_address = 64
+
+# A connection that follows no symbol this long is closed.
+# restart; 100 to 600000 ms
+subscribe_timeout_ms = 5000
+
+# The feed thread's CPU; -1, any.
+# restart; -1 to 4095
+cpu = -1
+
+# Whether each connection begins with a PROXY protocol v2 header from a TLS terminator, whose client
+# address the limit counts; reachable by the terminator only.
+# restart; true or false
+proxy_protocol = false
+
+# Trades kept a symbol for a subscriber's REPLAY_TRADES, by a standby too, so that it answers for
+# them once promoted; 0, none.
+# restart; 0 to 10000000 trades
+trade_history = 10000
+
+# Connections the feed holds, all addresses together; more are told FEED_FULL and closed. 0, no
+# limit.
+# restart; 0 to 1000000 connections
+max_subscribers = 10000
+
+# The unsent bytes of all subscribers together; at it, new connections and new subscriptions are
+# refused with FEED_BUFFER_BUDGET. 0, no limit.
+# restart; 0 to 1048576 MB
+buffer_budget_mb = 4096
+
+# Batches kept a symbol for RETRANSMIT, levels to feed.max_depth; kept, the feed follows every
+# symbol's levels to that depth on each command. 0, none.
+# restart; 0 to 1000000 batches
+retransmit_batches = 0
+
+# How often a symbol's changed STATISTICS go to the subscriptions that ask; 0, only after the
+# snapshot.
+# restart; 0 to 3600000 ms
+stats_ms = 1000
+
+# Above these unsent bytes a conflating subscription's book updates are held and sent summed up once
+# it is below; its trades are held, never dropped.
+# restart; 1 to 1048576 KB
+conflate_kb = 1024
+
+[admin]
+
+# The largest absolute amount one adjust-balance may move; above it the request is refused and
+# logged. 0, no limit.
+# live; 0 to 4611686018427387904
+adjust_limit = 0
+
+# Whether a primary takes operator requests on journal.dir/admin.sock.
+# restart; true or false
+enabled = true
+
+# The admin socket's group, whose members may connect too: mode 0660, given to the group before it
+# listens; the node must be a member. Empty, 0600: the node's own user alone.
+# restart; a string
+socket_group = ""
+
+# The operators file, a line `uid operator_id [name]` each: a connection from a uid not listed is
+# refused, and each command journals the uid's operator. Empty, anyone who reaches the socket, named
+# by its request.
+# restart; a string
+operators = ""
+
+# How long an admin connection may take to send its next whole request, from its connect or its last
+# answer, and an answer may wait for the client to read it; past either, the connection is closed
+# and logged.
+# live; 100 to 3600000 ms
+client_timeout_ms = 10000
+
+[futures]
+
+# How often the futures desk marks, scans for liquidation and deleveraging, funds and expires; 0, no
+# desk.
+# restart; 0 to 3600000 ms
+mark_ms = 1000
+
+# Where marks come from: the books, or an index feeder through the admin socket.
+# restart; one of BOOK, ADMIN
+mark_source = "BOOK"
+
+# How far from the mark a liquidation may trade; 0, any price.
+# live; 0 to 10000 bps
+liquidation_band_bps = 500
+
+# Funding at each multiple of this in wall time, from the premium over an index feeder's marks; 0,
+# only the admin action funds.
+# restart; 0 to 2592000 s
+funding_interval_s = 0
+
+# The largest funding rate the desk sends.
+# live; 0 to 10000 bps
+funding_cap_bps = 75

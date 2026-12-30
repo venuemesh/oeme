@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0
+# Run by bench/scripts/d-day.sh on two hosts.
+
+[scenario]
+name = "D-day"
+about = "An hour and a half at 300 k/s through the gateway, the standby killed, the primary restarted, one failover."
+runner = "oeme_load"
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "data"
+
+[run]
+# An hour and a half, not a day: the journal each host writes must fit its drive.
+duration = 5400
+rate = 300000
+
+[workload]
+profile = "W3"
+# One session an account: a thousand connections.
+users = 1000
+# Times prepare's funding, so that a day of trades refuses no order for want of funds.
+funding = 5
+
+[[criteria]]
+measure = "unanswered"
+at_most = 0.0
+
+[[criteria]]
+measure = "sessions_given_up"
+at_most = 0.0
+
+[[criteria]]
+measure = "stray_answers"
+at_most = 0.0
+
+[[criteria]]
+measure = "skipped"
+at_most = 0.0
+
+[[criteria]]
+measure = "achieved_per_s"
+at_least = 285000.0
+
+# Room for both roles; a run shorter than 5400 s puts the outages inside p99 and fails it.
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 16000.0

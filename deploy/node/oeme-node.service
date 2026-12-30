@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copy to /etc/systemd/system and adjust the CPU and memory lines to the host.
+# Promote a standby with `systemctl kill --kill-whom=main -s SIGUSR1 oeme-node`: without
+# --kill-whom=main a running journal.archive_command gets SIGUSR1 too, and it ends it.
+
+[Unit]
+Description=oeme-node
+After=network-online.target
+Wants=network-online.target
+# Five failed starts in ten minutes (a full disk exits 3) leave the node to the operator.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+# Room for a journal replay; longer waits (witness, standby, seeding) are extended by the node
+# with EXTEND_TIMEOUT_USEC every 10 s.
+TimeoutStartSec=15min
+# Fed while /livez is 200; not during a stop, when TimeoutStopSec watches instead.
+WatchdogSec=30s
+User=oeme
+Group=oeme
+# Under node.profile = "production" unsafe settings refuse the start too; otherwise WARN lines.
+ExecStartPre=/usr/local/bin/oeme-node /etc/oeme/node.toml --check
+# '-': a FAIL does not stop the start. '+': as root outside the sandbox, whose ProtectClock and
+# system-call filter deny adjtimex; it only reads and binds each port for a moment.
+ExecStartPre=-+/usr/local/bin/oeme-node /etc/oeme/node.toml --host-check
+ExecStart=/usr/local/bin/oeme-node /etc/oeme/node.toml
+# 0711: others reach the admin socket but list nothing. With admin.socket_group set, add the node
+# to that group in a drop-in (`systemctl edit oeme-node`): SupplementaryGroups=oeme-ops
+StateDirectory=oeme
+StateDirectoryMode=0711
+WorkingDirectory=/var/lib/oeme
+
+# The stop's snapshot of a large book takes seconds; TimeoutStopSec is its room.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=120
+
+# Exit 1 (could not start) and 2 (fenced by a newer epoch, or a standby halted) would not come
+# back as they were, so they are left to the operator; exit 3 and crashes restart and recover.
+Restart=on-failure
+RestartSec=2
+RestartPreventExitStatus=1 2
+
+# The node's own cores (its cpu.* settings), for its unpinned threads; keep other work off them.
+#CPUAffinity=2-11
+Nice=-5
+
+# MemoryMax: the measured footprint plus room. Never swap a node whose answers wait on it.
+MemoryAccounting=yes
+#MemoryMax=16G
+MemorySwapMax=0
+LimitMEMLOCK=infinity
+LimitNOFILE=65536
+# A core dump (coredumpctl list oeme-node) holds the books; read it with the build's symbols.
+LimitCORE=infinity
+OOMScoreAdjust=-900
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+# What it writes, archive copies included, is its own only; the admin socket is 0600 regardless.
+UMask=0077
+
+# No capability: Nice= and the Limit*= lines are set by systemd before it starts.
+CapabilityBoundingSet=
+# AF_INET6 for a resolver a host name in standby.of or witness.address may need; no netlink,
+# since getaddrinfo is called without AI_ADDRCONFIG.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# The node's calls (sched_setaffinity, epoll, mmap MAP_NORESERVE, getrandom) are all in the set;
+# it uses no io_uring, mlock, huge pages or real-time scheduling.
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+SystemCallArchitectures=native
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+# The DPDK build needs /dev/vfio, /dev/hugepages and the NIC: drop this, add DeviceAllow= there.
+PrivateDevices=yes
+# Where journal.archive_command writes (archive-copy.sh's DEST), outside the node's folder.
+#ReadWritePaths=/srv/oeme-archive
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-open"
+about = "Books empty; at 10 s ten times the steady rate for one second, then steady: the tail's recovery."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+rate = 1000000
+warmup = 0
+
+[workload]
+profile = "W3"
+
+[[timeline]]
+at_s = 10
+action = "rate"
+rate = 10000000
+
+[[timeline]]
+at_s = 11
+action = "rate"
+rate = 1000000
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0

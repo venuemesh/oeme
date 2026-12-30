@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Installed by tools/console/setup-host.sh, started as oeme-console@USER.
+# No authentication: keep console.toml's listen on 127.0.0.1, reached through an SSH tunnel.
+[Unit]
+Description=Exchange scenario console (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=%i
+WorkingDirectory=/home/%i/console
+ExecStart=/usr/bin/python3 /home/%i/console/tree/tools/console/console.py --config /home/%i/console/console.toml
+CPUAffinity=0-7
+Nice=5
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

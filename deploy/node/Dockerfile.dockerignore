@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Docker reads this instead of the root .dockerignore, so it repeats that one's lines too.
+# LICENSE, NOTICE and THIRD-PARTY-NOTICES must stay in: the image copies them.
+build
+.git
+.claude
+fuzz/corpus

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+
+oeme_add_core_module(model
+    SOURCES
+        matcher_event_pool.cpp
+        core_command.cpp
+        user_profile.cpp
+        l2_market_data.cpp
+    HEADERS
+        arithmetic.hpp
+        auction.hpp
+        clock_key.hpp
+        core_command.hpp
+        enums.hpp
+        event_pool_view.hpp
+        l2_market_data.hpp
+        last_price_cache.hpp
+        matcher_event.hpp
+        matcher_event_pool.hpp
+        order.hpp
+        order_command.hpp
+        order_validation.hpp
+        position_record.hpp
+        shard.hpp
+        state_hash.hpp
+        symbol_specification.hpp
+        user_profile.hpp
+    DEPENDS
+        oeme::common)

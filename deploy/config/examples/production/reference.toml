@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+# Applied once at a first run; `oeme-config admin SOCKET reload-reference` only adds symbols.
+# Production profile: every TRADING symbol needs band_bps, and halt_bps needs node.tick_ms.
+
+# band_bps: orders priced within it of the last trade; halt_bps: a trade that far from the
+# reference halts into an auction; the reference follows the last trade every halt_reference_s.
+[[symbol]]
+id = 240
+type = "CURRENCY_EXCHANGE_PAIR"
+base_currency = 11
+quote_currency = 15
+base_scale = 100
+quote_scale = 10
+taker_fee = 2
+maker_fee = 1
+price_tick = 5
+max_order_size = 1000000
+max_order_notional = 1000000000000
+band_bps = 1000
+halt_bps = 500
+halt_auction_s = 60
+halt_reference_s = 300
+max_orders = 1000000
+
+# group: a group of its own (account classes name groups).
+[[symbol]]
+id = 241
+type = "CURRENCY_EXCHANGE_PAIR"
+base_currency = 11
+quote_currency = 15
+base_scale = 100
+quote_scale = 10
+taker_fee = 2
+maker_fee = 1
+price_tick = 5
+max_order_size = 1000000
+max_order_notional = 1000000000000
+band_bps = 1000
+halt_bps = 500
+halt_auction_s = 60
+halt_reference_s = 300
+group = 1
+status = "AUCTION"
+
+# Halted until its marks are known; banded now so `resume symbol=300` needs no other step.
+[[symbol]]
+id = 300
+type = "FUTURES_CONTRACT"
+base_currency = 11
+quote_currency = 15
+base_scale = 1
+quote_scale = 1
+taker_fee = 1
+maker_fee = 0
+margin_buy = 2200
+margin_sell = 3210
+maintenance_margin_bps = 5000
+initial_margin_bps = 1000
+liquidation_fee_bps = 50
+max_order_size = 10000
+max_order_notional = 100000000000
+band_bps = 500
+halt_bps = 300
+halt_auction_s = 60
+halt_reference_s = 300
+status = "HALTED"
+
+# max_position: lots, per futures position.
+[[account_class]]
+id = 1
+max_orders = 1000
+max_position = 10000
+
+[[account_class]]
+id = 2
+mode = "CLOSE_ONLY"
+
+[[account]]
+uid = 100
+count = 64
+
+[[account]]
+uid = 10000
+count = 1000
+class = 1

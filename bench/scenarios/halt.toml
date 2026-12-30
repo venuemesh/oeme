@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-halt"
+about = "Symbols halted and resumed under load: status changes in the sequence, their refusals counted."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W3"
+
+[[timeline]]
+at_s = 10
+action = "halt"
+symbol = 0
+
+[[timeline]]
+at_s = 10
+action = "halt"
+symbol = 1
+
+[[timeline]]
+at_s = 10
+action = "halt"
+symbol = 2
+
+[[timeline]]
+at_s = 20
+action = "resume"
+symbol = 0
+
+[[timeline]]
+at_s = 20
+action = "resume"
+symbol = 1
+
+[[timeline]]
+at_s = 20
+action = "resume"
+symbol = 2
+
+[[timeline]]
+at_s = 30
+action = "halt"
+symbol = 0
+
+[[timeline]]
+at_s = 30
+action = "halt"
+symbol = 1
+
+[[timeline]]
+at_s = 30
+action = "halt"
+symbol = 2
+
+[[timeline]]
+at_s = 40
+action = "resume"
+symbol = 0
+
+[[timeline]]
+at_s = 40
+action = "resume"
+symbol = 1
+
+[[timeline]]
+at_s = 40
+action = "resume"
+symbol = 2
+
+[[timeline]]
+at_s = 50
+action = "check_balances"
+
+[[criteria]]
+measure = "answers.SET_SYMBOL_STATUS.SUCCESS"
+at_least = 12.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 3.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 5.5
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0

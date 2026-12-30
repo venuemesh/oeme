@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Run by bench/scripts/recovery-time.sh, which sets the duration and the rate.
+
+[scenario]
+name = "recovery-time"
+about = "Folders of 1 to 8 million commands after the snapshot: the time to recover each."
+runner = "oeme_load"
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "data"
+
+[run]
+duration = 10
+rate = 200000
+
+[workload]
+profile = "W3"
+users = 1000
+funding = 5
+
+[[criteria]]
+measure = "unanswered"
+at_most = 0.0
+
+[[criteria]]
+measure = "skipped"
+at_most = 0.0

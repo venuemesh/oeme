@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: Apache-2.0
+# TASKSET=1-15 ./soak.sh start t1 ./oeme_bench --scenario soak-t1.toml --pin 8-15,7 \
+#   --set tape.dir=DIR, DIR absolute: the run works in a folder of its own.
+
+[scenario]
+name = "D-soak-T1"
+about = "The core alone from the tape for 24 hours, unpaced: no journal."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[tape]
+enabled = true
+commands = 16000000000
+decoders = 3
+cpus = [1, 2, 3]
+# ~99 GB: mapped from a drive the run does not otherwise use, not read into memory.
+memory = false
+
+[run]
+duration = 86400
+rate = 0
+batch = 64
+balances_every_s = 3600
+
+[workload]
+profile = "W3"
+funding = 5000
+
+[[criteria]]
+measure = "throughput_drift_pct"
+at_most = 2.0
+
+[[criteria]]
+measure = "resident_growth_pct"
+at_most = 1.0
+
+[[criteria]]
+measure = "laps_differed"
+at_most = 0.0
+
+[[criteria]]
+measure = "tape_broken"
+at_most = 0.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0

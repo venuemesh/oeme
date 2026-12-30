@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+oeme_add_test(sharded_engines_test sharded_engines_test.cpp)
+oeme_add_test(exchange_core_test exchange_core_test.cpp)
+oeme_add_test(command_entry_test command_entry_test.cpp)
+oeme_add_test(input_validation_test input_validation_test.cpp)
+oeme_add_test(config_fingerprint_test config_fingerprint_test.cpp)

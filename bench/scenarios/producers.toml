@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Pin four producer CPUs after the stages, e.g. --pin 8-15,3-6 on a 16-CPU host.
+
+[scenario]
+name = "S-producers"
+about = "Four producers in batches of 64, as gateways would submit: the multi-producer claim under load."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+rate = 0
+messages = 10000000
+repeats = 5
+producers = 4
+batch = 64
+
+[workload]
+profile = "W3"
+
+[[criteria]]
+measure = "throughput_mps"
+at_least = 42.0

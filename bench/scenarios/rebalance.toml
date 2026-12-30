@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-rebalance"
+about = "move_symbol every 5 s under load: the book handover while the stream runs."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W3"
+
+[[timeline]]
+at_s = 5
+action = "move_symbol"
+symbol = 0
+shard = 1
+
+[[timeline]]
+at_s = 10
+action = "move_symbol"
+symbol = 1
+shard = 2
+
+[[timeline]]
+at_s = 15
+action = "move_symbol"
+symbol = 2
+shard = 3
+
+[[timeline]]
+at_s = 20
+action = "move_symbol"
+symbol = 3
+shard = 0
+
+[[timeline]]
+at_s = 25
+action = "move_symbol"
+symbol = 0
+shard = 2
+
+[[timeline]]
+at_s = 30
+action = "move_symbol"
+symbol = 1
+shard = 3
+
+[[timeline]]
+at_s = 35
+action = "move_symbol"
+symbol = 2
+shard = 0
+
+[[timeline]]
+at_s = 40
+action = "move_symbol"
+symbol = 3
+shard = 1
+
+[[timeline]]
+at_s = 45
+action = "move_symbol"
+symbol = 0
+shard = 3
+
+[[timeline]]
+at_s = 50
+action = "move_symbol"
+symbol = 1
+shard = 0
+
+[[timeline]]
+at_s = 55
+action = "check_balances"
+
+[[criteria]]
+measure = "answers.MOVE_SYMBOL.SUCCESS"
+at_least = 10.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 3.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 5.5
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0

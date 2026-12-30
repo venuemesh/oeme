@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-mass-cancel"
+about = "One market maker's every order cancelled at once, three times under load: the mass cancel's pause."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W3"
+
+[[timeline]]
+at_s = 15
+action = "cancel_account"
+user = 0
+
+[[timeline]]
+at_s = 30
+action = "cancel_account"
+user = 0
+
+[[timeline]]
+at_s = 45
+action = "cancel_account"
+user = 0
+
+[[timeline]]
+at_s = 55
+action = "check_balances"
+
+[[criteria]]
+measure = "answers.CANCEL_ACCOUNT_ORDERS.SUCCESS"
+at_least = 3.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 3.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 6.0
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0

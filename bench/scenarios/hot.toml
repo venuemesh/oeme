@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-hot"
+about = "Half the flow on one symbol: one shard as the limit, and the backlog behind it."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W6"
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 3.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 5.0
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0

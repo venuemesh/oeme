@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# ctest -R patterns for tools/ci/flaky.sh --watch; a line goes after a month of green nightlies.
+# A parameterised test's name starts with its instantiation (Compressors/...): no ^ for it.
+/GroupCommit\.NothingIsAnsweredBeforeItIsSynced/
+^Barrier\.
+^FeedV7\.
+^BusiestSymbols\.
+^GatewayNode\.
+^RoleNode\.
+^GatewayNodeWithCaps\.
+^AccountRateNode\.
+^AccountRateOwnNode\.
+^Load\.
+^StandbyNode\.
+^WitnessNode\.
+^PeerAuthNode\.
+^ReplicaNode\.
+^ControlPorts\.
+^PrimaryNode\.
+^NodeFolder\.
+^TickRate\.
+^CatchUp\.ACatchUpAcrossABaseWhoseSnapshotIsNotWhole
+^CatchUp\.AStandbyIsNotHandedToTheCopyBeforeTheJournalHolds
+^OverloadNode\.
+^NextRun\.AStandbyBeginsTheNextRunOnlyFromTheStateItBeganFrom
+^Heartbeat\.AnIdlePrimaryIsHeardAndASilentOneIsTakenForGone

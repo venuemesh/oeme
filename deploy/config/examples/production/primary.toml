@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: Apache-2.0
+# The production profile refuses unsafe settings; `oeme-node FILE --check` lists every finding.
+# 192.0.2.0/24: the nodes' private link; 198.51.100.0/24: members (or a TLS terminator).
+
+[node]
+role = "PRIMARY"
+profile = "production"
+name = "oeme"
+id = 1
+epoch = 1
+reference = "/etc/oeme/reference.toml"
+# Orders expire, and a volatility halt's auction ends, on the time ticks.
+tick_ms = 100
+
+[core]
+margin_trading = true
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+# Each node archives to a folder of its own, which must be in the unit's ReadWritePaths.
+[journal]
+enabled = true
+dir = "/var/lib/oeme"
+group_commit = true
+compressors = 3
+archive_command = "/usr/local/share/oeme/scripts/archive-copy.sh %p %f /srv/oeme-archive/node-1"
+
+# Peers must prove key_file (mode 0600, the same on all three hosts). 9500: node exporter has 9100.
+[replication]
+enabled = true
+key_file = "/etc/oeme/cluster.key"
+cluster = "oeme-prod"
+address = "192.0.2.1"
+port = 9500
+on_loss = "DEGRADE"
+loss_timeout_ms = 200
+
+# The node this one follows after a switchover or a rejoin.
+[standby]
+of = "192.0.2.2:9500"
+
+[snapshot]
+interval_s = 300
+keep = 2
+
+[witness]
+address = "192.0.2.3:9300"
+
+[metrics]
+address = "192.0.2.1"
+port = 9400
+
+# sessions: the example file beside this one; mode 0600.
+[gateway]
+address = "198.51.100.1"
+port = 9000
+sessions = "/etc/oeme/sessions"
+busy_percent = 90
+account_order_rate = 20000
+account_order_burst = 40000
+account_cancel_rate = 40000
+account_cancel_burst = 80000
+
+[feed]
+address = "198.51.100.1"
+port = 9200
+
+# journal.dir/admin.sock: socket_group may connect; each request acts as the operator its uid
+# names in operators. adjust_limit: the most units one adjust-balance moves.
+[admin]
+enabled = true
+adjust_limit = 100000000000
+operators = "/etc/oeme/operators"
+socket_group = "oeme-ops"
+
+[futures]
+mark_source = "BOOK"
+liquidation_band_bps = 500

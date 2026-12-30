@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-md"
+about = "L2 for every command and the market-data engine on, unpaced: what market data costs."
+
+[core]
+l2_every_command = true
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+rate = 0
+messages = 10000000
+repeats = 5
+batch = 64
+market_data = true
+
+[workload]
+profile = "W3"
+
+[[criteria]]
+measure = "throughput_mps"
+at_least = 2.2

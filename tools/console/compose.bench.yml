@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# deploy/observability's containers on a bench host's housekeeping CPUs 0-7, from its folder:
+# docker compose -f docker-compose.yml -f ../../tools/console/compose.bench.yml --profile host up -d
+# No ports here: they stay on the base file's 127.0.0.1, reached through an SSH tunnel.
+services:
+  prometheus:
+    cpuset: "0-7"
+  alertmanager:
+    cpuset: "0-7"
+  grafana:
+    cpuset: "0-7"
+  node-exporter:
+    cpuset: "0-7"

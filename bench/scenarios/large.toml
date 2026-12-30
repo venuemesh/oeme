@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-large"
+about = "10 M accounts, 10,000 symbols, books 100 times as deep: memory and a working set past L3."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W3"
+users = 10000000
+symbols = 10000
+depth_scale = 100.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 6.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 120.0
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0
+
+[[criteria]]
+measure = "peak_memory_mib"
+at_most = 40000.0

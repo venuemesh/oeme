@@ -1,0 +1,89 @@
+OEME: third-party notices
+
+The OEME binaries (oeme-node and oeme-config, as released in the
+tarball and in the container image) contain code from the components below.
+Each is fetched at build time by CMake (cmake/Dependencies.cmake), pinned by
+commit, and linked statically or compiled in. The core's installed CMake
+package (cmake --install) also installs the LZ4 static library. Their licences
+are reproduced in full as they require.
+
+Component       Version   Licence        Used by
+LZ4 (lib/)      1.10.0    BSD-2-Clause   oeme-node, oeme-config: compression
+toml++          3.4.0     MIT            oeme-node, oeme-config: the TOML reader
+
+Not in any shipped binary:
+
+- GoogleTest 1.18.0 (BSD-3-Clause, https://github.com/google/googletest,
+  commit 063de7e9578f82b369302001269680b4b1553359) is fetched only when the
+  tests are built. No released binary or image contains it.
+- DPDK 25.11.3 (core libraries and drivers BSD-3-Clause, https://www.dpdk.org/)
+  is linked statically only into a build configured with OEME_DPDK=ON, and
+  then only into the benchmark (oeme_bench). The release tarball and the
+  container image are built without it. A binary built with it must carry
+  DPDK's own licence notices.
+- The container image is based on Debian (debian:trixie-slim). The licence of
+  each Debian package in it is in /usr/share/doc/<package>/copyright inside the
+  image.
+
+The OEME code itself is under the Apache License, Version 2.0 (LICENSE);
+NOTICE carries its attribution.
+
+================================================================================
+LZ4 Library
+================================================================================
+
+Version:    1.10.0 (commit ebb370ca83af193212df4dcbadcc5d87bc0de2f0)
+Source:     https://github.com/lz4/lz4
+Licence:    BSD-2-Clause (the lib/ directory, which is the only part built;
+            the LZ4 command-line programs, under GPL-2.0-or-later, are not
+            built)
+
+LZ4 Library
+Copyright (c) 2011-2020, Yann Collet
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice, this
+  list of conditions and the following disclaimer in the documentation and/or
+  other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+================================================================================
+toml++
+================================================================================
+
+Version:    3.4.0 (commit 30172438cee64926dc41fdd9c11fb3ba5b2ba9de)
+Source:     https://github.com/marzer/tomlplusplus
+Licence:    MIT
+
+MIT License
+
+Copyright (c) Mark Gillard <mark.gillard@outlook.com.au>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

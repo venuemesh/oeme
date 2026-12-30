@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# Off: swappable (every price/size pair), narrowing (-Wconversion's), branch-clone, assignment-in-if
+# (the POSIX dup idiom), enum-size (an enum is its wire width), int-to-ptr (prefetch addresses).
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-branch-clone,
+  -bugprone-assignment-in-if-condition,
+  performance-*,
+  -performance-enum-size,
+  -performance-no-int-to-ptr,
+  misc-redundant-expression,
+  misc-misplaced-const,
+  cppcoreguidelines-slicing,
+  cppcoreguidelines-virtual-class-destructor
+HeaderFilterRegex: '.*/src/core/.*'
+WarningsAsErrors: ''
+FormatStyle: file

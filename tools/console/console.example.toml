@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copy to ~/console/console.toml on host 1 and give the hosts' real addresses (these are RFC 5737).
+
+# NO AUTHENTICATION: whoever reaches the port starts runs through sudo. Keep listen on 127.0.0.1
+# and tunnel: ssh -L 8088:127.0.0.1:8088 -L 3000:127.0.0.1:3000 bench@192.0.2.1
+
+[console]
+listen = "127.0.0.1"
+port = 8088
+root = "~/console"          # runs/, scenarios/ (the variants)
+tree = "~/console/tree"
+bin = "~/console/bin"
+
+[hosts]
+h1 = "bench@192.0.2.1"      # ssh targets
+h2 = "bench@192.0.2.2"
+d1 = "198.51.100.1"         # the direct link: replication and the gateways
+d2 = "198.51.100.2"
+w1 = "192.0.2.1"            # the ordinary network: the witness
+w2 = "192.0.2.2"
+key = "~/.ssh/id_ed25519"
+bin = "console/bin"         # the binaries on both hosts, from the home folder
+
+[grafana]
+# As the browser reaches it, through the tunnel.
+url = "http://127.0.0.1:3000"
+dashboard = "oeme"
+
+[prometheus]
+# The console writes each run's metrics endpoints here.
+targets = "~/console/tree/deploy/observability/prometheus/targets/oeme-console.yml"
+
+[limits]
+# A journaled run longer than journaled_s, or writing over written_gb on its hosts, is refused.
+journaled_s = 5400
+written_gb = 500
+unpaced_rate = 5000000   # an unpaced run is counted at this rate
+
+[metrics]
+bench_port = 9464
+# Where Prometheus's container reaches a benchmark run on this host.
+bench_host = "host.docker.internal"
+node_ports = [9601]
+
+# CPU pinning by benchmark kind; [scenarios.NAME] below gives one scenario its own arguments.
+[kinds.plain]
+taskset = "0-15"
+args = ["--pin", "8-15,7", "--jitter-cpu", "6"]
+
+[kinds.journal]
+taskset = "0-15"
+args = ["--pin", "8-15,4,5", "--compress-cpus", "0,1,3", "--flush-cpu", "7", "--sync-cpu", "6"]
+
+[kinds.tape]
+taskset = "1-15"
+args = ["--pin", "8-15,7"]
+
+[kinds.tape-journal]
+taskset = "0-15"
+args = ["--pin", "8-15,4,5", "--compress-cpus", "0,1,3", "--flush-cpu", "7", "--sync-cpu", "6"]
+
+[scenarios.soak-t1]
+args = ["--set", "tape.dir=~/bench-tapes"]
+
+[scenarios.soak-t1-paced]
+args = ["--set", "tape.dir=~/bench-tapes"]
+
+[scenarios.soak-t2]
+args = ["--set", "tape.dir=~/bench-tapes"]
+
+[scenarios.soak-t2-paced]
+args = ["--set", "tape.dir=~/bench-tapes"]

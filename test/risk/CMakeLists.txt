@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+oeme_add_test(user_profile_service_test user_profile_service_test.cpp)
+oeme_add_test(user_profile_store_test user_profile_store_test.cpp)
+oeme_add_test(symbol_specification_provider_test symbol_specification_provider_test.cpp)
+oeme_add_test(risk_engine_test risk_engine_test.cpp)
+oeme_add_test(margin_mode_test margin_mode_test.cpp)
+oeme_add_test(futures_test futures_test.cpp)
+oeme_add_test(account_class_test account_class_test.cpp)
+
+oeme_add_test(risk_reference_test risk_reference_test.cpp)
+oeme_add_test(fees_and_order_flags_test fees_and_order_flags_test.cpp)

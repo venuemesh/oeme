@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Pin every journal thread, e.g. --pin 8-15,4,5 --compress-cpus 0,1,3 --flush-cpu 7 --sync-cpu 6:
+# an unpinned compressor waits behind whatever spins on its CPU, and the latency is that wait.
+
+[scenario]
+name = "S-journal"
+about = "The journal into files at 1 M/s for 60 s: the durable path's latency at a rate."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "bench-journal"
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W3"
+
+[[timeline]]
+at_s = 30
+action = "snapshot"
+
+[[criteria]]
+measure = "timeline_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 2500.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 12000.0
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 100000.0
+
+[[criteria]]
+measure = "snapshot_pause_ms"
+at_most = 100.0

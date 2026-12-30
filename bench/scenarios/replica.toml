@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Start the standby first, on the other host: oeme_bench --standby PRIMARY:9400 --standby-ack MODE.
+
+[scenario]
+name = "S-replica"
+about = "A standby on the second host: what replication costs, the link's limit, the states compared."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[replication]
+enabled = true
+# The standby is on another host.
+address = "0.0.0.0"
+port = 9400
+
+[journal]
+enabled = true
+
+[run]
+duration = 60
+rate = 1000000
+
+[workload]
+profile = "W3"
+
+[[timeline]]
+at_s = 30
+action = "probe"
+
+[[criteria]]
+measure = "probes_disagreed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0

@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Add each host that runs a core, at its node exporter's port 9100.
+
+- targets:
+    - node-exporter:9100
+  labels:
+    host: docker

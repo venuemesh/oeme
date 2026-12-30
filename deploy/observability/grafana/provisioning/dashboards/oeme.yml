@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Edits in Grafana's editor are not kept: change grafana/make_dashboard.py and rerun it.
+
+apiVersion: 1
+
+providers:
+  - name: oeme
+    folder: Exchange
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

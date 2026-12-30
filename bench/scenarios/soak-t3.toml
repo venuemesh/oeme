@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+# As soak-t2.toml, with --journal-dir on an NVMe drive: it writes tens of terabytes in the day.
+
+[scenario]
+name = "D-soak-T3"
+about = "The durable node from the tape for 24 hours, unpaced: the journal into files, a snapshot every 3 minutes, two kept."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "bench-journal"
+
+[tape]
+enabled = true
+commands = 8500000000
+decoders = 1
+cpus = [2]
+memory = true
+
+[run]
+duration = 86400
+rate = 0
+batch = 64
+balances_every_s = 3600
+snapshot_every_s = 180
+snapshot_keep = 2
+
+[workload]
+profile = "W3"
+funding = 5000
+
+[[criteria]]
+measure = "throughput_drift_pct"
+at_most = 2.0
+
+[[criteria]]
+measure = "resident_growth_pct"
+at_most = 1.0
+
+[[criteria]]
+measure = "laps_differed"
+at_most = 0.0
+
+[[criteria]]
+measure = "tape_broken"
+at_most = 0.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "snapshot_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "recovered_differs"
+at_most = 0.0

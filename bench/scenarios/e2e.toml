@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# oeme-load prepare --folder e2e, a fresh node on e2e/node.toml, then oeme-load run (or e2e.sh).
+
+[scenario]
+name = "S-e2e"
+about = "The venue profile at 200 k/s for 60 s through the gateway, from 1,000 sessions over TCP."
+runner = "oeme_load"
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "e2e-journal"
+
+[run]
+duration = 60
+rate = 200000
+
+[workload]
+profile = "W3"
+# One session an account: 1,000 connections, not the profile's 100,000.
+users = 1000
+
+[[criteria]]
+measure = "unanswered"
+at_most = 0.0
+
+[[criteria]]
+measure = "gateway_refused"
+at_most = 0.0
+
+[[criteria]]
+measure = "disconnects"
+at_most = 0.0
+
+[[criteria]]
+measure = "achieved_per_s"
+at_least = 198000.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 2500.0
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 12000.0

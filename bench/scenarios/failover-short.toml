@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Run by bench/scripts/failover-short.sh, which sets the duration and the rate.
+
+[scenario]
+name = "failover-short"
+about = "A switchover and back, a restart, a seed and a failover, at 100 k/s through the gateway."
+runner = "oeme_load"
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "data"
+
+[run]
+duration = 360
+rate = 100000
+
+[workload]
+profile = "W3"
+users = 1000
+funding = 5
+
+[[criteria]]
+measure = "unanswered"
+at_most = 0.0
+
+[[criteria]]
+measure = "sessions_given_up"
+at_most = 0.0
+
+[[criteria]]
+measure = "stray_answers"
+at_most = 0.0
+
+[[criteria]]
+measure = "skipped"
+at_most = 0.0

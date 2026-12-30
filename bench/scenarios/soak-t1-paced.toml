@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# Started as soak-t1.toml, as t1-paced; set run.rate to 80% of the unpaced run's first hour.
+
+[scenario]
+name = "D-soak-T1-paced"
+about = "Paced at 80%: the core alone from the tape for 24 hours: no journal."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[tape]
+enabled = true
+commands = 16000000000
+decoders = 3
+cpus = [1, 2, 3]
+memory = false
+
+[run]
+duration = 86400
+rate = 42000000
+batch = 64
+balances_every_s = 3600
+
+[workload]
+profile = "W3"
+funding = 5000
+
+[[criteria]]
+measure = "throughput_drift_pct"
+at_most = 2.0
+
+[[criteria]]
+measure = "resident_growth_pct"
+at_most = 1.0
+
+[[criteria]]
+measure = "laps_differed"
+at_most = 0.0
+
+[[criteria]]
+measure = "tape_broken"
+at_most = 0.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "p999_drift_pct"
+at_most = 10.0

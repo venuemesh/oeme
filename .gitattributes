@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# LF on every host: the build runs in a Linux container, and CRLF breaks its shell scripts.
+* text=auto eol=lf
+
+*.png binary
+*.zip binary
+# Fuzz seeds are bytes, whatever they look like: a CRLF in one is part of the input.
+test/fuzz/corpus/** binary

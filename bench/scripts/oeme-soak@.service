@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Installed and started by soak.sh, which links the run's folder as /var/lib/oeme-soak/%i.
+
+[Unit]
+Description=OEME long run %i
+After=local-fs.target
+
+[Service]
+Type=exec
+ExecStart=/bin/bash /var/lib/oeme-soak/%i/run.sh
+ExecStopPost=/bin/bash /var/lib/oeme-soak/%i/after.sh
+# A run that dies is a result: nothing restarts it.
+Restart=no
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+# A run that is stopped gets time to say what it has before it is killed.
+TimeoutStopSec=300
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+# Run by bench/scripts/node-soak.sh on two hosts.
+
+[scenario]
+name = "node-soak"
+about = "A day at 100 k/s through the gateway, primary, standby and witness, the resources watched."
+runner = "oeme_load"
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "data"
+
+[run]
+duration = 86400
+rate = 100000
+
+[workload]
+profile = "W3"
+# One session an account: a thousand connections.
+users = 1000
+# Times prepare's funding, so that a day of trades refuses no order for want of funds.
+funding = 5
+
+[[criteria]]
+measure = "unanswered"
+at_most = 0.0
+
+[[criteria]]
+measure = "sessions_given_up"
+at_most = 0.0
+
+[[criteria]]
+measure = "stray_answers"
+at_most = 0.0
+
+[[criteria]]
+measure = "skipped"
+at_most = 0.0
+
+[[criteria]]
+measure = "achieved_per_s"
+at_least = 95000.0
+
+# No failover: S-e2e's 2.5 ms with room for the snapshots, which pause the core for their copy.
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 5000.0

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+# First, on the second host: ./soak.sh start t4-standby ./oeme_bench --standby PRIMARY:9400 ...;
+# then this as soak-t3.toml.
+
+[scenario]
+name = "D-soak-T4"
+about = "T3 with a standby on the second host for 24 hours, unpaced: the states compared every hour."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "bench-journal"
+
+[replication]
+enabled = true
+# The standby is on another host.
+address = "0.0.0.0"
+port = 9400
+
+[tape]
+enabled = true
+commands = 8500000000
+decoders = 1
+cpus = [2]
+memory = true
+
+[run]
+duration = 86400
+rate = 0
+batch = 64
+balances_every_s = 3600
+snapshot_every_s = 180
+snapshot_keep = 2
+probe_minutes = 60
+
+[workload]
+profile = "W3"
+funding = 5000
+
+[[criteria]]
+measure = "throughput_drift_pct"
+at_most = 2.0
+
+[[criteria]]
+measure = "resident_growth_pct"
+at_most = 1.0
+
+[[criteria]]
+measure = "laps_differed"
+at_most = 0.0
+
+[[criteria]]
+measure = "tape_broken"
+at_most = 0.0
+
+[[criteria]]
+measure = "balances_changed"
+at_most = 0.0
+
+[[criteria]]
+measure = "stage_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "snapshot_failed"
+at_most = 0.0
+
+[[criteria]]
+measure = "recovered_differs"
+at_most = 0.0
+
+[[criteria]]
+measure = "probes_disagreed"
+at_most = 0.0

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: Apache-2.0
+
+#pragma once
+
+// What CMake configured this build with. Generated from
+// src/core/common/release_config.hpp.in; private to release.cpp.
+
+namespace oeme::core::release_config {
+
+inline constexpr const char* kVersion = "@PROJECT_VERSION@";
+inline constexpr const char* kCompiler = "@CMAKE_CXX_COMPILER_ID@ @CMAKE_CXX_COMPILER_VERSION@";
+inline constexpr const char* kBuildType = "@OEME_BUILD_TYPE_NAME@";
+inline constexpr const char* kPgo = "@OEME_PGO@";
+
+} // namespace oeme::core::release_config

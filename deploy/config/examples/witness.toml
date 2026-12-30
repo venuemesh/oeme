@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[node]
+role = "WITNESS"
+name = "witness"
+# The primary's node.id: the node that holds the primary's role at the start.
+id = 1
+epoch = 1
+
+[journal]
+dir = "/var/lib/oeme"
+
+# Answers only peers proving the nodes' own key_file; bind it to this host's private-link address.
+[replication]
+key_file = "/etc/oeme/cluster.key"
+
+[witness]
+listen_address = "192.0.2.3"
+port = 9300
+lease_ms = 300
+
+[metrics]
+address = "192.0.2.3"
+port = 9401

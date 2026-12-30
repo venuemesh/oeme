@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# host:port of each core's metrics port (the benchmark's --metrics-port).
+
+- targets:
+    - host.docker.internal:9464
+  labels:
+    role: primary
+    line: bench

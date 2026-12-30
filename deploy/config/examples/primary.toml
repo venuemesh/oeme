@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[node]
+role = "PRIMARY"
+name = "oeme"
+id = 1
+epoch = 1
+reference = "/etc/oeme/reference.toml"
+
+[core]
+margin_trading = true
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[journal]
+enabled = true
+dir = "/var/lib/oeme"
+group_commit = true
+compressors = 3
+
+# Peers must prove key_file (mode 0600, the same on all three hosts); metrics are unauthenticated
+# (SECURITY.md). Bind both to this host's address on the private link between the nodes.
+[replication]
+enabled = true
+key_file = "/etc/oeme/cluster.key"
+address = "192.0.2.1"
+port = 9500
+on_loss = "DEGRADE"
+loss_timeout_ms = 200
+
+[snapshot]
+interval_s = 300
+keep = 2
+
+[witness]
+address = "192.0.2.3:9300"
+
+[metrics]
+address = "192.0.2.1"
+port = 9400

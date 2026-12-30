@@ -1,0 +1,408 @@
+# SPDX-License-Identifier: Apache-2.0
+# Budgets (the answer time's p99, a sync's) are examples to set per venue.
+
+groups:
+  - name: oeme-recording
+    rules:
+      - record: instance:oeme_answers:rate1m
+        expr: sum by (instance) (rate(oeme_answers_total[1m]))
+      - record: instance:oeme_rejections:rate1m
+        expr: sum by (instance) (rate(oeme_answers_total{result!~"SUCCESS|ACCEPTED|NEW|VALID_FOR_MATCHING_ENGINE"}[1m]))
+      - record: instance:oeme_answer_latency_seconds:p50_1m
+        expr: histogram_quantile(0.50, sum by (instance, le) (rate(oeme_answer_latency_seconds_bucket[1m])))
+      - record: instance:oeme_answer_latency_seconds:p99_1m
+        expr: histogram_quantile(0.99, sum by (instance, le) (rate(oeme_answer_latency_seconds_bucket[1m])))
+      - record: instance:oeme_answer_latency_seconds:p999_1m
+        expr: histogram_quantile(0.999, sum by (instance, le) (rate(oeme_answer_latency_seconds_bucket[1m])))
+
+  - name: oeme-alerts
+    rules:
+      - alert: OemeTargetDown
+        expr: up{job="oeme"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          runbook: "node-down"
+          summary: "{{ $labels.instance }}: the core's metrics cannot be read"
+          description: "The endpoint does not answer: the process is gone, or its MetricsServer is."
+
+      - alert: OemeCoreFailed
+        expr: oeme_core_failed == 1
+        labels:
+          severity: critical
+        annotations:
+          runbook: "stage-failed"
+          summary: "{{ $labels.instance }}: a stage failed"
+          description: "The pipeline halted on a stage's failure and answers nothing more; recover into a new core."
+
+      - alert: OemeStageStalled
+        expr: |
+          oeme_backlog_commands{stage="results"} > 0
+          and on (instance) changes(oeme_sequence{stage="results"}[30s]) == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          runbook: "stage-stalled"
+          summary: "{{ $labels.instance }}: commands wait and nothing is answered"
+          description: "{{ $value }} commands claimed and not answered, and the results stage has not moved for 30 s."
+
+      - alert: OemeBacklogHigh
+        expr: oeme_backlog_commands{stage="results"} > 100000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "stage-stalled"
+          summary: "{{ $labels.instance }}: {{ $value }} commands wait for an answer"
+
+      - alert: OemeAnswerLatencyHigh
+        expr: instance:oeme_answer_latency_seconds:p99_1m > 0.001
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "latency"
+          summary: "{{ $labels.instance }}: p99 of the time in the core is {{ $value | humanizeDuration }}"
+          description: "Past the 1 ms budget for 2 minutes (set the budget per venue)."
+
+      - alert: OemeRejectionsHigh
+        expr: instance:oeme_rejections:rate1m / instance:oeme_answers:rate1m > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "rejections"
+          summary: "{{ $labels.instance }}: {{ $value | humanizePercentage }} of answers are refusals"
+
+      - alert: OemeJournalSyncSlow
+        expr: histogram_quantile(0.99, sum by (instance, le) (rate(oeme_journal_sync_duration_seconds_bucket[5m]))) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "latency"
+          summary: "{{ $labels.instance }}: p99 of a journal sync is {{ $value | humanizeDuration }}"
+
+      - alert: OemeReplicationDegraded
+        expr: oeme_replication_degraded == 1
+        labels:
+          severity: critical
+        annotations:
+          runbook: "standby-lost"
+          summary: "{{ $labels.instance }}: answering without its standby"
+          description: "The standby was let go (DEGRADE): answers are durable on one machine only."
+
+      - alert: OemeReplicationDisconnected
+        expr: oeme_replication_connected == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          runbook: "standby-lost"
+          summary: "{{ $labels.instance }}: no standby connected"
+
+      - alert: OemeReplicationLagHigh
+        expr: oeme_replication_lag_commands > 100000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "standby-lost"
+          summary: "{{ $labels.instance }}: the standby is {{ $value }} commands behind"
+
+      - alert: OemeStandbyStateMismatch
+        expr: increase(oeme_standby_probes_mismatched_total[10m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          runbook: "standby-state-differs"
+          summary: "{{ $labels.instance }}: the standby's state hash disagreed with the primary's"
+          description: "The standby is not a copy of the primary; it must not be promoted."
+
+      - alert: OemeClockSkew
+        expr: abs(oeme_clock_skew_seconds) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "clock-skew"
+          summary: "{{ $labels.instance }}: its clock is {{ $value | humanizeDuration }} off its primary's"
+          description: "A standby whose clock is ahead would expire orders early once promoted; one behind would hold its time at the old primary's last stamp until its clock caught up (set the bound per venue)."
+
+      - alert: OemeFailover
+        expr: changes(oeme_epoch[10m]) > 0
+        labels:
+          severity: info
+        annotations:
+          runbook: "failover"
+          summary: "{{ $labels.instance }}: the epoch changed, a failover"
+
+      - alert: OemeConfigMismatch
+        expr: count by (line) (count by (line, fingerprint) (oeme_config_fingerprint_info)) > 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          runbook: "config-mismatch"
+          summary: "line {{ $labels.line }}: its nodes differ in the settings that change answers"
+          description: "oeme_config_fingerprint_info differs between nodes of one line; a standby so configured would answer differently once promoted."
+
+      # A gauge: delta(), not increase(), which takes a restart's drop for a counter reset and
+      # counts the whole new value as growth, a false alert after every restart.
+      - alert: OemeEventPoolGrew
+        expr: delta(oeme_event_nodes_allocated[10m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          runbook: "event-pool"
+          summary: "{{ $labels.instance }} shard {{ $labels.shard }}: the event pool overflowed its ring and grew"
+          description: "A command or a lap had more events than the ring holds; size core.event_pool_capacity up."
+
+      - alert: OemeSnapshotFailed
+        expr: increase(oeme_snapshot_failures_total[1h]) > 0
+        labels:
+          severity: critical
+        annotations:
+          runbook: "snapshot"
+          summary: "{{ $labels.instance }}: a snapshot failed"
+          description: "Recovery replays from the last whole snapshot; the journal since it grows until one succeeds."
+
+      - alert: OemeSnapshotOld
+        expr: oeme_snapshot_age_seconds > 3 * 3600
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "snapshot"
+          summary: "{{ $labels.instance }}: the last snapshot is {{ $value | humanizeDuration }} old"
+          description: "Recovery time grows with the journal since it (set the bound to the venue's snapshot interval)."
+
+      - alert: OemeHostPauses
+        expr: oeme_pause_interval_max_seconds > 0.0001
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "latency"
+          summary: "{{ $labels.instance }}: the host stopped the jitter thread for {{ $value | humanizeDuration }}"
+          description: "A pause of the host stops a stage just as well, and lands in the latency tail."
+
+      - alert: OemeGatewayLoginsRefused
+        expr: increase(oeme_gateway_logins_refused_total{reason="LOGIN_REFUSED"}[5m]) > 10
+        labels:
+          severity: warning
+        annotations:
+          runbook: "gateway"
+          summary: "{{ $labels.instance }}: {{ $value }} logins with a wrong key or an unknown session in 5 minutes"
+          description: "A client misconfigured, or someone trying keys; the gateway's address should be reachable from the venue's network only."
+
+      - alert: OemeGatewaySlowClientsDropped
+        expr: increase(oeme_gateway_dropped_slow_total[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          runbook: "gateway"
+          summary: "{{ $labels.instance }}: a session was dropped for not reading its answers"
+          description: "Its send buffer filled (gateway.send_buffer_kb); it gets what it missed when it logs in again."
+
+      - alert: OemeGatewayCancelsUnsent
+        expr: increase(oeme_gateway_cancels_unsent_total[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          runbook: "gateway"
+          summary: "{{ $labels.instance }}: a cancel on disconnect never reached the core"
+          description: "The core failed, or the node's stop did not wait for it; the next run cancels for a session not back within gateway.reconnect_grace_ms."
+
+      - alert: OemeGatewayAnswersSpilled
+        expr: increase(oeme_gateway_answers_spilled_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "gateway"
+          summary: "{{ $labels.instance }}: the gateway's answer queue overflows its ring"
+          description: "The gateway's thread does not keep up with the results stage; pin it (gateway.cpu) or let it spin (gateway.spin)."
+
+      - alert: OemeGatewayAnswersBehind
+        expr: increase(oeme_gateway_answers_behind_total[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          runbook: "gateway"
+          summary: "{{ $labels.instance }}: the gateway refused orders for the answers it is behind on"
+          description: "More than gateway.answer_spill_limit answers waited behind its answer ring; orders and requests were answered GATEWAY_OVERLOADED until half were taken."
+
+      - alert: OemeFeedHoldsBackAnswers
+        expr: increase(oeme_feed_queue_waits_total[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          runbook: "feed"
+          summary: "{{ $labels.instance }}: the results stage waited for the feed's queue"
+          description: "The feed's thread does not keep up with the core, and every answer waits with it: pin it (feed.cpu) or size feed.queue_mb."
+
+      - alert: OemeFeedSubscribersDropped
+        expr: increase(oeme_feed_dropped_slow_total[5m]) > 0
+        labels:
+          severity: info
+        annotations:
+          runbook: "feed"
+          summary: "{{ $labels.instance }}: a feed subscriber was dropped for not reading"
+
+      - alert: OemeJournalDiskLow
+        expr: oeme_journal_dir_free_bytes / oeme_journal_dir_size_bytes < 0.15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "journal-disk-full"
+          summary: "{{ $labels.instance }}: {{ $value | humanizePercentage }} of journal.dir's disk is free"
+          description: "A full disk stops the node (exit 3). Look at the archive (oeme_archive_pending_files) first: files not archived are not deleted."
+
+      - alert: OemeJournalDiskFull
+        expr: oeme_journal_dir_free_bytes / oeme_journal_dir_size_bytes < 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          runbook: "journal-disk-full"
+          summary: "{{ $labels.instance }}: {{ $value | humanizePercentage }} of journal.dir's disk is free"
+          description: "The node stops when a write fails; make room now."
+
+      - alert: OemeArchiveFailing
+        expr: increase(oeme_archive_failures_total[10m]) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "archive"
+          summary: "{{ $labels.instance }}: journal.archive_command keeps failing"
+          description: "The lifecycle log's archive_failed names the file and the exit status. Nothing is deleted until it is copied, so the disk fills."
+
+      - alert: OemeArchiveBehind
+        expr: oeme_archive_oldest_pending_seconds > 1800
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          runbook: "archive"
+          summary: "{{ $labels.instance }}: a closed journal file has waited {{ $value | humanizeDuration }} to be archived"
+          description: "Its history exists on this host only; a lost disk loses it."
+
+      - alert: OemeDescriptorsNearLimit
+        expr: oeme_process_open_fds / oeme_process_max_fds > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "process-limits"
+          summary: "{{ $labels.instance }}: {{ $value | humanizePercentage }} of the descriptor limit is open"
+          description: "At the limit the gateway accepts no session and the journal opens no partition. Count the sessions (oeme_gateway_sessions_logged_in) and the feed clients first; otherwise something leaks: /proc/PID/fd names them. LimitNOFILE in the unit raises the limit."
+
+      - alert: OemeMemoryGrowing
+        expr: deriv(oeme_process_resident_memory_bytes[6h]) * 86400 > 0.1 * oeme_process_resident_memory_bytes
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          runbook: "process-limits"
+          summary: "{{ $labels.instance }}: resident memory grows by more than a tenth a day"
+          description: "A node's memory is sized at its start (the rings, the retained copy, the pools) and should stay flat; six hours of steady growth is a leak or a queue that does not drain (the answer queues' spill, the feed's clients)."
+
+      - alert: OemeBalanceBroken
+        expr: oeme_currency_imbalance != 0
+        labels:
+          severity: critical
+        annotations:
+          runbook: "balance"
+          summary: "{{ $labels.instance }}: currency {{ $labels.currency }} does not sum to 0 ({{ $value }})"
+          description: "Money made or lost by the core, which no fill or adjustment explains. oeme-config admin SOCKET balance shows the parts; stop taking orders and compare with the journal (oeme-journal replay)."
+
+      # node.balance_report_s runs from seconds to a day, so late is three of the node's own
+      # intervals, read from the past 3 days' reports, and at least 10 minutes.
+      - alert: OemeBalanceReportOld
+        expr: |
+          time() - oeme_balance_report_timestamp_seconds
+            > clamp_min(
+                3 * (max_over_time(oeme_balance_report_timestamp_seconds[3d])
+                     - min_over_time(oeme_balance_report_timestamp_seconds[3d]))
+                  / clamp_min(changes(oeme_balance_report_timestamp_seconds[3d]), 1),
+                600)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "balance"
+          summary: "{{ $labels.instance }}: the last balance report is {{ $value | humanizeDuration }} old"
+          description: "The primary sums every currency every node.balance_report_s; a core that does not answer the report does not answer orders either."
+
+      # Every money-moving admin request, whoever sent it, so that a second person sees each one.
+      - alert: OemeAdminMoneyAction
+        expr: sum by (instance, action) (increase(oeme_admin_money_actions_total[5m])) > 0
+        labels:
+          severity: info
+        annotations:
+          runbook: "admin-money-action"
+          summary: "{{ $labels.instance }}: {{ $value | humanize }} admin {{ $labels.action }} requests moved money in 5 minutes"
+          description: "An operator's request on the admin socket moved money; the action label names it (adjust_balance, pay_insurance, a withdrawal held, settled or cancelled, an account class set, a kill). Expected when it was planned; otherwise find who sent it in the audit log, by its operator, before anything else moves."
+
+      - alert: OemeInsuranceFundNegative
+        expr: oeme_currency_total{part="insurance"} < 0
+        labels:
+          severity: critical
+        annotations:
+          runbook: "futures"
+          summary: "{{ $labels.instance }}: the insurance fund in currency {{ $labels.currency }} is {{ $value }}"
+          description: "Liquidations have lost more than the fund held. The futures desk deleverages against the most profitable opposite positions while it is below zero; pay into it with oeme-config admin SOCKET pay-insurance."
+
+      - alert: OemeFuturesCandidatesStuck
+        expr: oeme_futures_candidates > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "futures"
+          summary: "{{ $labels.instance }}: {{ $value }} positions have stayed below maintenance for 5 minutes"
+          description: "The desk liquidates within futures.liquidation_band_bps of the mark; a book with nothing inside the band leaves the account breached. Look at the book, widen the band, or liquidate or deleverage by hand on the admin socket."
+
+      - alert: OemeFuturesDeskBlind
+        expr: increase(oeme_futures_reports_unanswered_total[5m]) > 0
+        labels:
+          severity: critical
+        annotations:
+          runbook: "futures"
+          summary: "{{ $labels.instance }}: the futures desk got no risk report from the core"
+          description: "Without its report the desk neither liquidates nor deleverages. A core that does not answer a report does not answer orders either."
+
+      - alert: OemeReplicaDisconnected
+        expr: oeme_replica_connected == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "replica-lag"
+          summary: "{{ $labels.instance }}: no asynchronous replica follows the journal"
+          description: "replication.async_port is served and nobody follows it: the other site holds nothing newer than when its replica went. A loss of this site now loses the market."
+
+      - alert: OemeReplicaLagHigh
+        expr: (oeme_sequence{stage="results"} - ignoring(stage) (oeme_replica_sent >= 0)) > 1000000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "replica-lag"
+          summary: "{{ $labels.instance }}: the replica is {{ $value }} answered commands behind"
+          description: "What a promotion of the replica would lose now. The link between the sites is slower than the rate, or the replica's disk is."
+
+      - alert: OemeWitnessesDisagree
+        expr: max by (line) (oeme_witness_epoch) != min by (line) (oeme_witness_epoch)
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          runbook: "witness-lost"
+          summary: "line {{ $labels.line }}: its witnesses name different epochs"
+          description: "A witness missed a grant and was not asked again, or the nodes do not reach it; the line keeps a majority with one fewer to spare."

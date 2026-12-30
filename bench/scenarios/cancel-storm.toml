@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[scenario]
+name = "S-cancel-storm"
+about = "90% cancels and moves at 0.5 M/s, the books four times as deep and held there: the id index and the cancel path."
+
+[pipeline]
+risk_shards = 2
+matching_shards = 4
+
+[run]
+duration = 60
+# The stream generator's cancel search makes this mix well under 1 M/s; above it, it sets latency.
+rate = 500000
+
+[workload]
+profile = "W3"
+place_share = 0.1
+cancel_share = 0.6
+depth_scale = 4.0
+hold_depth = true
+
+[[criteria]]
+measure = "achieved_per_s"
+at_least = 495000.0
+
+[[criteria]]
+measure = "invalid"
+at_most = 0.0
+
+[[criteria]]
+measure = "latency_p99_us"
+at_most = 3.5
+
+[[criteria]]
+measure = "latency_p999_us"
+at_most = 5.0
+
+[[criteria]]
+measure = "behind_worst_us"
+at_most = 1000.0
